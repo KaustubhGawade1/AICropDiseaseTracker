@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Upload</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .upload-area { 
+            border: 2px dashed #ccc; 
+            padding: 20px; 
+            text-align: center; 
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+        .result { 
+            background: #f0f0f0; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        button { 
+            padding: 10px 20px; 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+        }
+        button:disabled { 
+            background: #ccc; 
+            cursor: not-allowed; 
+        }
+    </style>
+</head>
+<body>
+    <h1>🌱 AI Crop Disease Tracker - Upload Test</h1>
+    
+    <div class="upload-area" id="uploadArea">
+        <h3>Upload Plant Image</h3>
+        <p>Drag & drop or click to select an image file</p>
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        <button onclick="document.getElementById('fileInput').click()">Choose File</button>
+    </div>
+    
+    <div>
+        <label>Latitude: <input type="number" id="latitude" step="any" placeholder="40.7128"></label><br><br>
+        <label>Longitude: <input type="number" id="longitude" step="any" placeholder="-74.0060"></label>
+    </div>
+    
+    <button id="analyzeBtn" disabled>Analyze Image</button>
+    
+    <div id="result" class="result" style="display: none;"></div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const result = document.getElementById('result');
+        
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#007bff';
+            uploadArea.style.backgroundColor = '#f8f9fa';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#ccc';
+            uploadArea.style.backgroundColor = 'white';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#ccc';
+            uploadArea.style.backgroundColor = 'white';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateAnalyzeButton();
+                console.log('File selected:', files[0].name);
+            }
+        });
+        
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                updateAnalyzeButton();
+                console.log('File selected:', e.target.files[0].name);
+            }
+        });
+        
+        function updateAnalyzeButton() {
+            analyzeBtn.disabled = !fileInput.files[0];
+            if (fileInput.files[0]) {
+                console.log('Analyze button enabled');
+            }
+        }
+        
+        // Analyze button click
+        analyzeBtn.addEventListener('click', async () => {
+            const file = fileInput.files[0];
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+            
+            if (!file) {
+                alert('Please select an image file');
+                return;
+            }
+            
+            console.log('Starting analysis...');
+            result.style.display = 'block';
+            result.textContent = 'Analyzing image... Please wait.';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            if (latitude) formData.append('latitude', latitude);
+            if (longitude) formData.append('longitude', longitude);
+            
+            try {
+                console.log('Sending request to /analyze');
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Analysis complete:', data);
+                
+                // Display results
+                result.textContent = `✅ Analysis Complete!
+
+Disease: ${data.prediction.predicted_disease}
+Confidence: ${(data.prediction.confidence_score * 100).toFixed(1)}%
+Severity: ${data.prediction.severity}
+Healthy: ${data.prediction.is_healthy ? 'Yes' : 'No'}
+
+Weather Data:
+- Temperature: ${data.weather.temperature}°C
+- Humidity: ${data.weather.humidity}%
+- Precipitation: ${data.weather.precipitation}mm
+
+Risk Assessment:
+- Risk Level: ${data.risk.risk_level}
+- Risk Score: ${data.risk.risk_score}/100
+- Factors: ${data.risk.risk_factors.join(', ')}
+
+Recommendations:
+${data.risk.recommendations.map(r => '- ' + r).join('\n')}`;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                result.textContent = `❌ Error: ${error.message}`;
+            }
+        });
+    </script>
+</body>
+</html>

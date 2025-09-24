@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Upload</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .upload-area { 
+            border: 3px dashed #007bff; 
+            padding: 40px; 
+            text-align: center; 
+            margin: 20px 0;
+            border-radius: 10px;
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+        .upload-area:hover { 
+            background: #e9ecef; 
+            border-color: #0056b3;
+        }
+        .result { 
+            background: #f0f0f0; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        button { 
+            padding: 15px 30px; 
+            background: #28a745; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:disabled { 
+            background: #6c757d; 
+            cursor: not-allowed; 
+        }
+        .status { 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 5px;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Upload Debug Tool</h1>
+    
+    <div id="status" class="status info">
+        Ready to test upload functionality
+    </div>
+    
+    <div class="upload-area" id="uploadArea">
+        <h3>📁 Click here or drag & drop an image</h3>
+        <p>Supported: JPG, PNG, JPEG (Max 10MB)</p>
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+    </div>
+    
+    <div>
+        <h6>📍 Location (Optional)</h6>
+        <div style="margin-bottom: 10px;">
+            <button type="button" id="getLocationBtn" style="margin-right: 10px;">🎯 Auto-detect</button>
+            <button type="button" id="clearLocationBtn">🗑️ Clear</button>
+        </div>
+        <label>Latitude: <input type="number" id="latitude" step="any" placeholder="40.7128"></label><br><br>
+        <label>Longitude: <input type="number" id="longitude" step="any" placeholder="-74.0060"></label>
+        <div id="locationStatus" style="margin-top: 10px; display: none;"></div>
+    </div>
+    
+    <button id="testBtn" disabled>🧪 Test Upload</button>
+    <button id="clearBtn">🗑️ Clear</button>
+    
+    <div id="result" class="result" style="display: none;"></div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const testBtn = document.getElementById('testBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const result = document.getElementById('result');
+        const status = document.getElementById('status');
+        
+        // Location elements
+        const getLocationBtn = document.getElementById('getLocationBtn');
+        const clearLocationBtn = document.getElementById('clearLocationBtn');
+        const locationStatus = document.getElementById('locationStatus');
+        const latitudeInput = document.getElementById('latitude');
+        const longitudeInput = document.getElementById('longitude');
+        
+        let selectedFile = null;
+        
+        // Make upload area clickable
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#e3f2fd';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.backgroundColor = '#f8f9fa';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#f8f9fa';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+        
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+        
+        // Location button event listeners
+        getLocationBtn.addEventListener('click', getCurrentLocation);
+        clearLocationBtn.addEventListener('click', clearLocation);
+        
+        function handleFileSelect(file) {
+            selectedFile = file;
+            testBtn.disabled = false;
+            
+            status.className = 'status success';
+            status.textContent = `✅ File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+            
+            uploadArea.innerHTML = `
+                <h3>📁 File Selected</h3>
+                <p><strong>${file.name}</strong></p>
+                <p>Size: ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                <p>Type: ${file.type}</p>
+                <small>Click to select a different file</small>
+            `;
+        }
+        
+        // Test upload
+        testBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                status.className = 'status error';
+                status.textContent = '❌ No file selected';
+                return;
+            }
+            
+            status.className = 'status info';
+            status.textContent = '🔄 Testing upload...';
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testing...';
+            
+            result.style.display = 'block';
+            result.textContent = 'Testing upload...\n';
+            
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            if (latitude) formData.append('latitude', latitude);
+            if (longitude) formData.append('longitude', longitude);
+            
+            try {
+                result.textContent += `Sending request to: /analyze\n`;
+                result.textContent += `File: ${selectedFile.name}\n`;
+                result.textContent += `Size: ${selectedFile.size} bytes\n`;
+                result.textContent += `Type: ${selectedFile.type}\n`;
+                result.textContent += `Coordinates: ${latitude}, ${longitude}\n\n`;
+                
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                result.textContent += `Response Status: ${response.status} ${response.statusText}\n`;
+                result.textContent += `Response Headers: ${JSON.stringify([...response.headers.entries()], null, 2)}\n\n`;
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    result.textContent += `Error Response: ${errorText}\n`;
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+                
+                const data = await response.json();
+                result.textContent += `✅ SUCCESS!\n\n`;
+                result.textContent += `Response Data:\n${JSON.stringify(data, null, 2)}\n\n`;
+                
+                // Display formatted results
+                if (data.prediction) {
+                    result.textContent += `DISEASE ANALYSIS:\n`;
+                    result.textContent += `- Disease: ${data.prediction.predicted_disease}\n`;
+                    result.textContent += `- Confidence: ${(data.prediction.confidence_score * 100).toFixed(1)}%\n`;
+                    result.textContent += `- Severity: ${data.prediction.severity}\n`;
+                    result.textContent += `- Healthy: ${data.prediction.is_healthy ? 'Yes' : 'No'}\n\n`;
+                }
+                
+                if (data.weather && data.weather.temperature !== undefined) {
+                    result.textContent += `WEATHER DATA:\n`;
+                    result.textContent += `- Temperature: ${data.weather.temperature}°C\n`;
+                    result.textContent += `- Humidity: ${data.weather.humidity}%\n`;
+                    result.textContent += `- Precipitation: ${data.weather.precipitation}mm\n\n`;
+                } else {
+                    result.textContent += `WEATHER DATA: No weather data available\n\n`;
+                }
+                
+                if (data.risk && data.risk.risk_level !== undefined) {
+                    result.textContent += `RISK ASSESSMENT:\n`;
+                    result.textContent += `- Risk Level: ${data.risk.risk_level}\n`;
+                    result.textContent += `- Risk Score: ${data.risk.risk_score}/100\n`;
+                    if (data.risk.recommendations) {
+                        result.textContent += `- Recommendations: ${data.risk.recommendations.join(', ')}\n`;
+                    }
+                } else {
+                    result.textContent += `RISK ASSESSMENT: No risk data available\n`;
+                }
+                
+                status.className = 'status success';
+                status.textContent = '✅ Upload successful!';
+                
+            } catch (error) {
+                result.textContent += `❌ ERROR: ${error.message}\n`;
+                result.textContent += `Stack: ${error.stack}\n`;
+                
+                status.className = 'status error';
+                status.textContent = `❌ Upload failed: ${error.message}`;
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '🧪 Test Upload';
+            }
+        });
+        
+        // Clear
+        clearBtn.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            testBtn.disabled = true;
+            result.style.display = 'none';
+            status.className = 'status info';
+            status.textContent = 'Ready to test upload functionality';
+            
+            uploadArea.innerHTML = `
+                <h3>📁 Click here or drag & drop an image</h3>
+                <p>Supported: JPG, PNG, JPEG (Max 10MB)</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            `;
+        });
+        
+            // Add file input back after clear
+        clearBtn.addEventListener('click', () => {
+            setTimeout(() => {
+                const newFileInput = document.getElementById('fileInput');
+                newFileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        handleFileSelect(e.target.files[0]);
+                    }
+                });
+            }, 100);
+        });
+        
+        // GPS Location Functions
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                showLocationStatus('Geolocation is not supported by this browser.', 'error');
+                return;
+            }
+            
+            showLocationStatus('Detecting location...', 'info');
+            getLocationBtn.disabled = true;
+            getLocationBtn.textContent = '🔄 Detecting...';
+            
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 300000 // 5 minutes
+            };
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    latitudeInput.value = lat.toFixed(6);
+                    longitudeInput.value = lng.toFixed(6);
+                    
+                    showLocationStatus(`📍 Location detected: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
+                    
+                    // Try to get city name using reverse geocoding
+                    getCityName(lat, lng);
+                    
+                    getLocationBtn.disabled = false;
+                    getLocationBtn.textContent = '🎯 Auto-detect';
+                },
+                function(error) {
+                    let errorMessage = 'Location detection failed. ';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage += 'Please allow location access and try again.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage += 'Location information is unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage += 'Location request timed out.';
+                            break;
+                        default:
+                            errorMessage += 'An unknown error occurred.';
+                            break;
+                    }
+                    showLocationStatus(errorMessage, 'error');
+                    
+                    getLocationBtn.disabled = false;
+                    getLocationBtn.textContent = '🎯 Auto-detect';
+                },
+                options
+            );
+        }
+        
+        function getCityName(lat, lng) {
+            // Simple reverse geocoding using a free service
+            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.city) {
+                        const locationText = `${data.city}, ${data.principalSubdivision || data.countryName}`;
+                        showLocationStatus(`📍 ${locationText} (${lat.toFixed(4)}, ${lng.toFixed(4)})`, 'success');
+                    }
+                })
+                .catch(error => {
+                    console.log('Could not get city name:', error);
+                });
+        }
+        
+        function clearLocation() {
+            latitudeInput.value = '';
+            longitudeInput.value = '';
+            locationStatus.style.display = 'none';
+            showLocationStatus('Location cleared', 'info');
+            setTimeout(() => {
+                locationStatus.style.display = 'none';
+            }, 2000);
+        }
+        
+        function showLocationStatus(message, type) {
+            locationStatus.style.display = 'block';
+            const color = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#17a2b8';
+            locationStatus.innerHTML = `<small style="color: ${color}">${message}</small>`;
+        }
+    </script>
+</body>
+</html>
