@@ -10,7 +10,7 @@ Your AI Crop Disease Tracker now supports multiple free APIs for real plant dise
 - **Setup**:
   ```bash
   # Get your free API key from: https://web.plant.id/plant-identification-api/
-  export PLANT_ID_API_KEY="your_actual_api_key_here"
+  export PLANT_ID_API_KEY="TsnA15wx4oj6Ipro7XeiLV6wYJH7PQeyqkKLIkXT8wvVOm9SGS"
   ```
 
 ### 2. Roboflow API (Backup)
@@ -30,7 +30,7 @@ Your AI Crop Disease Tracker now supports multiple free APIs for real plant dise
 3. **Get your API key** from the dashboard
 4. **Set environment variable**:
    ```bash
-   export PLANT_ID_API_KEY="your_key_here"
+   export PLANT_ID_API_KEY="yTsnA15wx4oj6Ipro7XeiLV6wYJH7PQeyqkKLIkXT8wvVOm9SGS"
    ```
 5. **Test**: Upload a plant image to see real disease detection!
 
